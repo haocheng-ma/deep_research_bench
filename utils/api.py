@@ -1,7 +1,6 @@
 import os
 from typing import Optional, Dict, Any
-from google import genai
-from google.genai import types
+from openai import OpenAI
 import requests
 import logging
 
@@ -9,61 +8,50 @@ import logging
 logging.basicConfig(level=logging.WARNING)
 logger = logging.getLogger(__name__)
 
-
-logging.getLogger('google').setLevel(logging.WARNING)
-logging.getLogger('google.genai').setLevel(logging.WARNING)
 logging.getLogger('httpx').setLevel(logging.WARNING)
+logging.getLogger('openai').setLevel(logging.WARNING)
 
 # Read API keys from environment variables
-API_KEY = os.environ.get("GEMINI_API_KEY", "")
+API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
 READ_API_KEY = os.environ.get("JINA_API_KEY", "")
-FACT_Model = "gemini-2.5-flash-lite"
-Model = "gemini-2.5-pro"
+FACT_Model = "google/gemini-2.5-flash-lite"
+Model = "google/gemini-2.5-pro"
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+REASONING_MAX_TOKENS = 16000
+REQUEST_TIMEOUT_S = 600
+
 
 class AIClient:
-    
-    def __init__(self, api_key=API_KEY, model=Model):
-        self.api_key = api_key or os.environ.get("GEMINI_API_KEY")
+
+    def __init__(self, api_key: Optional[str] = None, model: str = Model):
+        self.api_key = api_key or os.environ.get("OPENROUTER_API_KEY") or API_KEY
         if not self.api_key:
-            raise ValueError("Gemini API key not provided! Please set GEMINI_API_KEY environment variable.")
-        
-        # Configure client
-        self.client = genai.Client(api_key=self.api_key, http_options={'timeout': 600000})
-        self.model = model
-        
-    def generate(self, user_prompt: str, system_prompt: str = "", model: Optional[str] = None) -> str:
-        """
-        Generate text response
-        """
-        model_to_use = model or self.model
-        
-        # Build request content
-        contents = []
-        
-        # Add system prompt
-        if system_prompt:
-            contents.append({
-                "role": "system",
-                "parts": [{"text": system_prompt}]
-            })
-        
-        # Add user prompt
-        contents.append({
-            "role": "user", 
-            "parts": [{"text": user_prompt}]
-        })
-        
-        try:
-            response = self.client.models.generate_content(
-                model=model_to_use,
-                contents=contents,
-                config=types.GenerateContentConfig(
-                    thinking_config=types.ThinkingConfig(thinking_budget=16000)
-                )
+            raise ValueError(
+                "OpenRouter API key not provided! Please set OPENROUTER_API_KEY environment variable."
             )
-            
-            return response.text
-            
+
+        self.client = OpenAI(
+            base_url=OPENROUTER_BASE_URL,
+            api_key=self.api_key,
+            timeout=REQUEST_TIMEOUT_S,
+        )
+        self.model = model
+
+    def generate(self, user_prompt: str, system_prompt: str = "", model: Optional[str] = None) -> str:
+        model_to_use = model or self.model
+
+        messages = []
+        if system_prompt:
+            messages.append({"role": "system", "content": system_prompt})
+        messages.append({"role": "user", "content": user_prompt})
+
+        try:
+            response = self.client.chat.completions.create(
+                model=model_to_use,
+                messages=messages,
+                extra_body={"reasoning": {"max_tokens": REASONING_MAX_TOKENS}},
+            )
+            return response.choices[0].message.content or ""
         except Exception as e:
             raise Exception(f"Failed to generate content: {str(e)}")
 
