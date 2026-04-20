@@ -69,9 +69,9 @@ def test_generate_passes_reasoning_budget(fake_env, mock_openai):
     _, instance = mock_openai
     AIClient().generate("Hi")
 
-    assert instance.chat.completions.create.call_args.kwargs["extra_body"] == {
-        "reasoning": {"max_tokens": 16000}
-    }
+    kwargs = instance.chat.completions.create.call_args.kwargs
+    assert kwargs["extra_body"] == {"reasoning": {"max_tokens": 16000}}
+    assert kwargs["max_tokens"] == 60000
 
 
 def test_generate_handles_none_content(fake_env, mock_openai):

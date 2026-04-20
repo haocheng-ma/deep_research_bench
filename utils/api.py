@@ -18,6 +18,7 @@ FACT_Model = "google/gemini-2.5-flash-lite"
 Model = "google/gemini-2.5-pro"
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 REASONING_MAX_TOKENS = 16000
+MAX_OUTPUT_TOKENS = 60000
 REQUEST_TIMEOUT_S = 600
 
 
@@ -49,6 +50,7 @@ class AIClient:
             response = self.client.chat.completions.create(
                 model=model_to_use,
                 messages=messages,
+                max_tokens=MAX_OUTPUT_TOKENS,
                 extra_body={"reasoning": {"max_tokens": REASONING_MAX_TOKENS}},
             )
             return response.choices[0].message.content or ""
