@@ -1,4 +1,4 @@
-"""Tests for AIClient against a mocked OpenRouter client."""
+"""Tests for AIClient against a mocked OfoxAI client."""
 import os
 from unittest.mock import MagicMock, patch
 
@@ -7,7 +7,7 @@ import pytest
 
 @pytest.fixture
 def fake_env(monkeypatch):
-    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    monkeypatch.setenv("OFOX_API_KEY", "test-key")
     monkeypatch.setenv("JINA_API_KEY", "unused-for-race")
 
 
@@ -63,15 +63,15 @@ def test_generate_uses_model_override(fake_env, mock_openai):
     assert instance.chat.completions.create.call_args.kwargs["model"] == "google/gemini-2.5-flash-lite"
 
 
-def test_generate_passes_reasoning_budget(fake_env, mock_openai):
+def test_generate_passes_max_tokens(fake_env, mock_openai):
     from utils.api import AIClient
 
     _, instance = mock_openai
     AIClient().generate("Hi")
 
     kwargs = instance.chat.completions.create.call_args.kwargs
-    assert kwargs["extra_body"] == {"reasoning": {"max_tokens": 16000}}
     assert kwargs["max_tokens"] == 60000
+    assert "extra_body" not in kwargs
 
 
 def test_generate_handles_none_content(fake_env, mock_openai):
@@ -84,23 +84,23 @@ def test_generate_handles_none_content(fake_env, mock_openai):
 
 
 def test_init_raises_without_api_key(monkeypatch):
-    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.delenv("OFOX_API_KEY", raising=False)
     monkeypatch.setenv("JINA_API_KEY", "unused-for-race")
     import sys
     sys.modules.pop("utils.api", None)
     sys.modules.pop("utils", None)
     from utils import api as api_mod
 
-    with pytest.raises(ValueError, match="OpenRouter API key"):
+    with pytest.raises(ValueError, match="OfoxAI API key"):
         api_mod.AIClient()
 
 
-def test_client_configured_for_openrouter(fake_env, mock_openai):
+def test_client_configured_for_ofox(fake_env, mock_openai):
     from utils.api import AIClient
 
     mock_cls, _ = mock_openai
     AIClient()
 
     kwargs = mock_cls.call_args.kwargs
-    assert kwargs["base_url"] == "https://openrouter.ai/api/v1"
+    assert kwargs["base_url"] == "https://api.ofox.ai/v1"
     assert kwargs["api_key"] == "test-key"

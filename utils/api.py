@@ -12,12 +12,10 @@ logging.getLogger('httpx').setLevel(logging.WARNING)
 logging.getLogger('openai').setLevel(logging.WARNING)
 
 # Read API keys from environment variables
-API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
-READ_API_KEY = os.environ.get("JINA_API_KEY", "")
+API_KEY = os.environ.get("OFOX_API_KEY", "")
 FACT_Model = "google/gemini-2.5-flash-lite"
 Model = "google/gemini-2.5-pro"
-OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-REASONING_MAX_TOKENS = 16000
+OFOX_BASE_URL = "https://api.ofox.ai/v1"
 MAX_OUTPUT_TOKENS = 60000
 REQUEST_TIMEOUT_S = 600
 
@@ -25,14 +23,14 @@ REQUEST_TIMEOUT_S = 600
 class AIClient:
 
     def __init__(self, api_key: Optional[str] = None, model: str = Model):
-        self.api_key = api_key or os.environ.get("OPENROUTER_API_KEY") or API_KEY
+        self.api_key = api_key or os.environ.get("OFOX_API_KEY") or API_KEY
         if not self.api_key:
             raise ValueError(
-                "OpenRouter API key not provided! Please set OPENROUTER_API_KEY environment variable."
+                "OfoxAI API key not provided! Please set OFOX_API_KEY environment variable."
             )
 
         self.client = OpenAI(
-            base_url=OPENROUTER_BASE_URL,
+            base_url=OFOX_BASE_URL,
             api_key=self.api_key,
             timeout=REQUEST_TIMEOUT_S,
         )
@@ -51,7 +49,6 @@ class AIClient:
                 model=model_to_use,
                 messages=messages,
                 max_tokens=MAX_OUTPUT_TOKENS,
-                extra_body={"reasoning": {"max_tokens": REASONING_MAX_TOKENS}},
             )
             return response.choices[0].message.content or ""
         except Exception as e:
